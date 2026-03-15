@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snakes & Ladders — Mental & Emotional Factor</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f1f5f9;min-height:100vh;padding:16px}
+.game{max-width:680px;margin:0 auto}
+.header{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.header-title{font-size:16px;font-weight:600;color:#0f172a}
+.header-sub{font-size:12px;color:#64748b}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem}
+.player-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;transition:border-color .2s}
+.player-card.active{border-color:#3b82f6;background:#eff6ff}
+.p-name{font-size:13px;font-weight:600;color:#0f172a;margin-bottom:2px}
+.player-card.active .p-name{color:#1d4ed8}
+.p-pos{font-size:12px;color:#64748b}
+.player-card.active .p-pos{color:#3b82f6}
+.p-token{display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.board-wrap{background:#e2e8f0;border-radius:12px;padding:8px;margin-bottom:1rem}
+canvas{display:block;width:100%;border-radius:8px}
+.controls{display:flex;gap:10px;margin-bottom:1rem;align-items:center}
+.roll-btn{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer;color:#0f172a;transition:all .15s;flex:1;font-family:inherit}
+.roll-btn:hover{background:#f8fafc}
+.roll-btn:disabled{opacity:.4;cursor:default}
+.dice-display{font-size:32px;width:52px;height:52px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #e2e8f0;border-radius:10px}
+.status{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;margin-bottom:1rem;font-size:13px;color:#64748b;line-height:1.5;min-height:44px}
+.status b{color:#0f172a}
+.legend{display:flex;gap:16px;margin-bottom:1rem;font-size:12px;color:#64748b}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend-s{width:14px;height:3px;background:#e24b4a;display:inline-block;border-radius:2px}
+.legend-l{width:14px;height:3px;background:#16a34a;display:inline-block;border-radius:2px}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:100;align-items:center;justify-content:center;padding:20px}
+.modal-bg.on{display:flex}
+.modal{background:#fff;border-radius:16px;padding:1.5rem;max-width:420px;width:100%;border:1px solid #e2e8f0;box-shadow:0 20px 60px rgba(0,0,0,0.15)}
+.modal-title{font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.modal-q{font-size:15px;font-weight:600;color:#0f172a;margin-bottom:1rem;line-height:1.5}
+.modal-opts{display:grid;gap:8px;margin-bottom:1rem}
+.mopt{border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;font-size:13px;cursor:pointer;text-align:left;background:#fff;color:#0f172a;font-family:inherit;transition:all .12s}
+.mopt:hover:not(.done){background:#f8fafc}
+.mopt.ok{border-color:#16a34a;background:#dcfce7;color:#15803d;font-weight:600}
+.mopt.no{border-color:#dc2626;background:#fee2e2;color:#b91c1c}
+.modal-fb{font-size:13px;padding:10px 12px;border-radius:8px;margin-bottom:1rem;display:none;line-height:1.5}
+.modal-fb.ok{display:block;background:#dcfce7;color:#15803d}
+.modal-fb.no{display:block;background:#fee2e2;color:#b91c1c}
+.modal-btn{width:100%;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:10px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:#0f172a;display:none}
+.modal-btn.on{display:block}
+.winner-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;align-items:center;justify-content:center;padding:20px}
+.winner-bg.on{display:flex}
+.winner-box{background:#fff;border-radius:16px;padding:2rem;max-width:360px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.2)}
+.winner-emoji{font-size:48px;margin-bottom:12px}
+.winner-title{font-size:24px;font-weight:700;color:#0f172a;margin-bottom:8px}
+.winner-sub{font-size:14px;color:#64748b;margin-bottom:1.5rem;line-height:1.6}
+.play-again{width:100%;background:#1d4ed8;color:#fff;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer}
+.play-again:hover{background:#1e40af}
+.reset-btn{font-size:12px;padding:6px 14px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;cursor:pointer;font-family:inherit;color:#64748b}
+.reset-btn:hover{background:#f8fafc}
+</style>
+</head>
+<body>
+<div class="game">
+  <div class="header">
+    <div>
+      <div class="header-title">Snakes &amp; Ladders</div>
+      <div class="header-sub">Mental &amp; Emotional Factor — Higher PE</div>
+    </div>
+    <button class="reset-btn" onclick="resetGame()">New game</button>
+  </div>
+
+  <div class="players">
+    <div class="player-card active" id="p1card">
+      <div class="p-name"><span class="p-token" style="background:#3b82f6"></span>Player 1</div>
+      <div class="p-pos" id="p1pos">Square 1</div>
+    </div>
+    <div class="player-card" id="p2card">
+      <div class="p-name"><span class="p-token" style="background:#f59e0b"></span>Player 2</div>
+      <div class="p-pos" id="p2pos">Square 1</div>
+    </div>
+  </div>
+
+  <div class="board-wrap">
+    <canvas id="board" width="640" height="640"></canvas>
+  </div>
+
+  <div class="legend">
+    <span><span class="legend-s"></span> Snake (slide down)</span>
+    <span><span class="legend-l"></span> Ladder (climb up)</span>
+  </div>
+
+  <div class="status" id="status"><b>Player 1's turn</b> — roll the dice to get a question!</div>
+
+  <div class="controls">
+    <div class="dice-display" id="dice">?</div>
+    <button class="roll-btn" id="rollbtn" onclick="rollDice()">Roll dice</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-turn"></div>
+    <div class="modal-q" id="modal-q"></div>
+    <div class="modal-opts" id="modal-opts"></div>
+    <div class="modal-fb" id="modal-fb"></div>
+    <button class="modal-btn" id="modal-btn" onclick="closeModal()"></button>
+  </div>
+</div>
+
+<div class="winner-bg" id="winner">
+  <div class="winner-box">
+    <div class="winner-emoji">🏆</div>
+    <div class="winner-title" id="winner-title"></div>
+    <div class="winner-sub">Brilliant work — you answered the most questions correctly and reached square 100!</div>
+    <button class="play-again" onclick="resetGame()">Play again</button>
+  </div>
+</div>
+
+<script>
+const SNAKES={16:6,47:26,49:11,56:53,62:19,64:60,87:24,93:73,95:75,99:78};
+const LADDERS={4:14,9:31,20:38,28:84,40:59,51:67,63:81,71:91};
+const COLS=10,ROWS=10,SQ=64;
+const P_COLORS=['#3b82f6','#f59e0b'];
+const DICE_FACES=['?','⚀','⚁','⚂','⚃','⚄','⚅'];
+
+const questions=[
+  {q:'What is mental toughness?',o:['The ability to deal with stress, challenge and failure','A feeling of worry about an uncertain outcome','Having belief in your own ability','The preparation of the body for action'],a:0},
+  {q:'What is anxiety?',o:['The ability to never give up','A feeling of worry or unease about an uncertain outcome','The ability to stay focused on a task','A strong feeling of annoyance'],a:1},
+  {q:'What does SCAT stand for?',o:['Sports Concentration Assessment Test','Sports Competition Anxiety Test','Sports Coordination and Agility Test','Sports Cognitive Ability Test'],a:1},
+  {q:'What does the "A" in SMART targets stand for?',o:['Accurate','Active','Achievable','Analytical'],a:2},
+  {q:'Which approach involves picturing yourself performing a skill in your mind?',o:['Positive talk','Routines and rituals','Mental rehearsal','Decision making'],a:2},
+  {q:'What is qualitative data?',o:['Data based on numbers and statistics','Data based on perception and opinion','Data from a standardised test','Data that is always objective'],a:1},
+  {q:'What is the first stage of the cycle of analysis?',o:['Plan and implement approaches','Monitor and evaluate','Analyse strengths and weaknesses','Gather data on performance'],a:3},
+  {q:'What is concentration?',o:['Having belief in your own ability','The ability to stay fully focused on a task for its full duration','The preparation of the body for action','The ability to use senses to find the correct solution'],a:1},
+  {q:'Which emotional sub-factor means having belief in your own ability?',o:['Resilience','Anger','Fear','Confidence'],a:3},
+  {q:'What does RAVE stand for when describing the SCAT test?',o:['Reliable, Accurate, Valid, Easy','Relevant, Achievable, Valid, Effective','Reliable, Appropriate & Accurate, Valid, Easy to complete','Realistic, Accurate, Versatile, Efficient'],a:2},
+  {q:'What is resilience?',o:['A feeling of worry about performance','The ability to never give up and maintain a positive outlook','A strong feeling of annoyance or hostility','The preparation of the body for action'],a:1},
+  {q:'Which type of feedback involves feeling whether a skill was performed well without seeing the outcome?',o:['External verbal','External visual','External written','Internal kinaesthetic'],a:3},
+  {q:'What is the FASI structure used for?',o:['Describing data collection methods','Structuring impact questions in the exam','Planning a PDP','Setting SMART targets'],a:1},
+  {q:'What is level of arousal?',o:['The ability to make quick decisions','The preparation of the body for action — fight or flight','A feeling of unease about an uncertain outcome','The ability to stay focused throughout a task'],a:1},
+  {q:'What is positive talk?',o:['Watching a model performer','Set positive phrases run over in your mind to stay calm','Picturing yourself performing a skill','Following a pre-match routine'],a:1},
+  {q:'What is monitoring in a PDP?',o:['An end-point comparison of before and after','A data collection method','An on-going process to track progress throughout','Setting new SMART targets'],a:2},
+  {q:'What is quantitative data?',o:['Data based on opinion and perception','Data that is always subjective','Data based on numbers, statistics or percentages','Data collected through a training diary'],a:2},
+  {q:'For an Evaluate answer, what does IJV stand for?',o:['Identify, Justify, Verify','Identify, Judgement, Value','Impact, Judgement, Verify','Identify, Justify, Value'],a:1},
+  {q:'Which sub-factor is described as an unpleasant emotion caused by the threat of danger or defeat?',o:['Anger','Anxiety','Fear','Resilience'],a:2},
+  {q:'What scale does the Performance Profile Wheel (PPW) use?',o:['1–5','1–10','1–12','1–20'],a:2},
+  {q:'What is decision making?',o:['The ability to never give up','The ability to use senses to identify the correct solution for a performance challenge','Having belief in your own ability','The ability to stay focused on a task'],a:1},
+  {q:'Which approach do Serena Williams and Rafael Nadal famously use?',o:['Mental rehearsal','Positive talk','Routines and rituals','Retesting'],a:2},
+  {q:'What is evaluating in a PDP?',o:['An on-going process during the programme','An end-point comparison before and after the programme','A method of data collection','A type of SMART target'],a:1},
+  {q:'What does the "T" in SMART stand for?',o:['Targetted','Thorough','Timed','Tactical'],a:2},
+  {q:'Which command word requires you to give 2 positives and 2 negatives?',o:['Describe','Explain','Evaluate','Analyse'],a:3},
+];
+
+let pos=[1,1],current=0,diceVal=0,qUsed=[],answered=false,pendingMove=0;
+
+function sqToXY(sq){
+  const idx=sq-1;
+  const row=Math.floor(idx/COLS);
+  const col=idx%COLS;
+  const boardRow=ROWS-1-row;
+  const boardCol=row%2===0?col:COLS-1-col;
+  return{x:boardCol*SQ+SQ/2,y:boardRow*SQ+SQ/2};
+}
+
+function drawBoard(){
+  const canvas=document.getElementById('board');
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,640,640);
+
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      ctx.fillStyle=(r+c)%2===0?'#f8fafc':'#e2e8f0';
+      ctx.fillRect(c*SQ,r*SQ,SQ,SQ);
+      ctx.strokeStyle='#cbd5e1';
+      ctx.lineWidth=0.5;
+      ctx.strokeRect(c*SQ,r*SQ,SQ,SQ);
+    }
+  }
+
+  ctx.font='bold 10px system-ui,sans-serif';
+  ctx.textAlign='center';
+  ctx.textBaseline='top';
+  for(let sq=1;sq<=100;sq++){
+    const{x,y}=sqToXY(sq);
+    ctx.fillStyle='#94a3b8';
+    ctx.fillText(sq,x,y-SQ/2+3);
+  }
+
+  ctx.lineWidth=3;
+  ctx.lineCap='round';
+
+  Object.entries(SNAKES).forEach(([from,to])=>{
+    const f=sqToXY(parseInt(from));
+    const t=sqToXY(parseInt(to));
+    ctx.strokeStyle='#ef4444';
+    ctx.beginPath();
+    ctx.moveTo(f.x,f.y);
+    const mx=(f.x+t.x)/2+25;
+    const my=(f.y+t.y)/2;
+    ctx.quadraticCurveTo(mx,my,t.x,t.y);
+    ctx.stroke();
+    ctx.fillStyle='#ef4444';
+    ctx.font='bold 13px system-ui';
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillText('S',f.x,f.y+8);
+  });
+
+  Object.entries(LADDERS).forEach(([from,to])=>{
+    const f=sqToXY(parseInt(from));
+    const t=sqToXY(parseInt(to));
+    ctx.strokeStyle='#16a34a';
+    ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.moveTo(f.x,f.y);
+    ctx.lineTo(t.x,t.y);
+    ctx.stroke();
+    ctx.fillStyle='#16a34a';
+    ctx.font='bold 13px system-ui';
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillText('L',f.x,f.y+8);
+  });
+
+  pos.forEach((sq,i)=>{
+    const{x,y}=sqToXY(sq);
+    const offset=i===0?-10:10;
+    ctx.beginPath();
+    ctx.arc(x+offset,y+6,13,0,Math.PI*2);
+    ctx.fillStyle=P_COLORS[i];
+    ctx.fill();
+    ctx.strokeStyle='#fff';
+    ctx.lineWidth=2.5;
+    ctx.stroke();
+    ctx.fillStyle='#fff';
+    ctx.font='bold 11px system-ui';
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillText(i+1,x+offset,y+6);
+  });
+}
+
+function getQ(){
+  if(qUsed.length>=questions.length)qUsed=[];
+  let idx;
+  do{idx=Math.floor(Math.random()*questions.length)}while(qUsed.includes(idx));
+  qUsed.push(idx);
+  return{...questions[idx]};
+}
+
+function rollDice(){
+  document.getElementById('rollbtn').disabled=true;
+  diceVal=Math.floor(Math.random()*6)+1;
+  let rolls=0;
+  const anim=setInterval(()=>{
+    document.getElementById('dice').textContent=DICE_FACES[Math.floor(Math.random()*6)+1];
+    rolls++;
+    if(rolls>8){clearInterval(anim);document.getElementById('dice').textContent=DICE_FACES[diceVal];showQuestion();}
+  },80);
+}
+
+function showQuestion(){
+  const q=getQ();
+  document.getElementById('modal-turn').textContent='Player '+(current+1)+'\'s question — rolled a '+diceVal;
+  document.getElementById('modal-q').textContent=q.q;
+  const opts=document.getElementById('modal-opts');
+  opts.innerHTML='';
+  document.getElementById('modal-fb').className='modal-fb';
+  document.getElementById('modal-fb').textContent='';
+  document.getElementById('modal-btn').className='modal-btn';
+  answered=false;
+  pendingMove=diceVal;
+  q.o.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='mopt';
+    b.textContent=o;
+    b.onclick=()=>checkAns(b,i,q.a,q.o[q.a]);
+    opts.appendChild(b);
+  });
+  document.getElementById('modal').classList.add('on');
+}
+
+function checkAns(btn,chosen,correct,correctText){
+  if(answered)return;
+  answered=true;
+  document.getElementById('modal-opts').querySelectorAll('.mopt').forEach(b=>{b.classList.add('done');b.style.cursor='default'});
+  const fb=document.getElementById('modal-fb');
+  const mbtn=document.getElementById('modal-btn');
+  if(chosen===correct){
+    btn.classList.add('ok');
+    fb.textContent='Correct! Move forward '+pendingMove+' spaces.';
+    fb.className='modal-fb ok';
+    mbtn.textContent='Move forward '+pendingMove+' spaces';
+    mbtn.className='modal-btn on';
+  } else {
+    btn.classList.add('no');
+    document.getElementById('modal-opts').querySelectorAll('.mopt')[correct].classList.add('ok');
+    fb.textContent='Not quite — the correct answer was: '+correctText+'. Stay where you are!';
+    fb.className='modal-fb no';
+    pendingMove=0;
+    mbtn.textContent='Stay put — next player\'s turn';
+    mbtn.className='modal-btn on';
+  }
+}
+
+function closeModal(){
+  document.getElementById('modal').classList.remove('on');
+  if(pendingMove>0){
+    let newPos=pos[current]+pendingMove;
+    if(newPos>=100){
+      pos[current]=100;
+      drawBoard();
+      updateUI();
+      document.getElementById('winner-title').textContent='Player '+(current+1)+' wins!';
+      document.getElementById('winner').classList.add('on');
+      return;
+    }
+    pos[current]=newPos;
+    const snake=SNAKES[newPos];
+    const ladder=LADDERS[newPos];
+    if(snake){
+      document.getElementById('status').innerHTML='<b>Player '+(current+1)+'</b> landed on a snake! Slides down from '+newPos+' to '+snake+'.';
+      pos[current]=snake;
+    } else if(ladder){
+      document.getElementById('status').innerHTML='<b>Player '+(current+1)+'</b> found a ladder! Climbs up from '+newPos+' to '+ladder+'.';
+      pos[current]=ladder;
+    } else {
+      document.getElementById('status').innerHTML='<b>Player '+(current+1)+'</b> moved to square '+pos[current]+'.';
+    }
+  } else {
+    document.getElementById('status').innerHTML='<b>Player '+(current+1)+'</b> answered incorrectly and stays on square '+pos[current]+'.';
+  }
+  drawBoard();
+  current=(current+1)%2;
+  updateUI();
+  document.getElementById('rollbtn').disabled=false;
+}
+
+function updateUI(){
+  document.getElementById('p1pos').textContent='Square '+pos[0];
+  document.getElementById('p2pos').textContent='Square '+pos[1];
+  document.getElementById('p1card').classList.toggle('active',current===0);
+  document.getElementById('p2card').classList.toggle('active',current===1);
+  if(document.getElementById('winner').classList.contains('on'))return;
+  document.getElementById('status').innerHTML='<b>Player '+(current+1)+'\'s turn</b> — roll the dice to get a question!';
+}
+
+function resetGame(){
+  pos=[1,1];current=0;diceVal=0;qUsed=[];answered=false;pendingMove=0;
+  document.getElementById('dice').textContent='?';
+  document.getElementById('rollbtn').disabled=false;
+  document.getElementById('winner').classList.remove('on');
+  document.getElementById('modal').classList.remove('on');
+  drawBoard();
+  updateUI();
+}
+
+drawBoard();
+updateUI();
+</script>
+</body>
+</html>
